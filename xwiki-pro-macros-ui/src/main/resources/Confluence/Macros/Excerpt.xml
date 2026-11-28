@@ -45,8 +45,30 @@ The Excerpt macro is a bridge between Confluence and XWiki. It allows the user t
 |=Parameter|=Description|=Default
 |**atlassian-macro-output-type**|The ouput type. It can be either BLOCK or INLINE. Here for historical reasons and won't be shown in the macro editor.|INLINE
 |**hidden**|If true, the content of the macro will be hidden.|false
-|**name**|The name of the excerpt, for named includes.|false
+|**name**|The name of the excerpt, for named includes. An empty name selects the unnamed excerpt.|(empty)
 |**allowUnprivilegedInclude**|Allow this excerpt to be seen even for people who don't have view rights on this page when included|false
+
+= Excerpt-include macro =
+
+The Excerpt-include macro displays an excerpt defined on another page. The referenced page must contain an Excerpt macro; otherwise the include fails at render time.
+
+|=Parameter|=Description|=Required|=Default
+|**0**|The reference of the document containing the excerpt to display.|Yes|(none)
+|**name**|The name of the excerpt to display. Leave it empty to include the unnamed excerpt.|No|(empty)
+|**nopanel**|Whether to disable the panel around the included excerpt (true) or not (false).|No|false
+|**inline**|Whether to use the macro in inline mode. In inline mode the panel parameter is ignored.|No|false
+
+An unnamed excerpt from a page named ##Excerpt##:
+
+{{code}}
+{{excerpt-include 0="Excerpt"/}}
+{{/code}}
+
+A named excerpt from the same page:
+
+{{code}}
+{{excerpt-include 0="Excerpt" name="myexcerpt"/}}
+{{/code}}
 
 = Example of usage =
 
