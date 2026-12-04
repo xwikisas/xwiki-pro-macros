@@ -45,12 +45,11 @@
 #if ("$!request.action" == 'create' &amp;&amp; $request.diagramName &amp;&amp; $request.docContainingDiagram)
   #set ($diagramName = $request.diagramName)
   #if ($diagramName.endsWith(".drawio"))
-    ## this branch should be removed if we fix https://github.com/xwikisas/application-diagram/issues/453
     #set ($convertedDiagramFilenameWithoutExtension = $diagramName.substring(0, $diagramName.length - 7))
   #else
     #set ($convertedDiagramFilenameWithoutExtension = $diagramName)
   #end
-  #set ($convertedDiagramFilename = $convertedDiagramFilenameWithoutExtension + ".diagram.xml")
+  #set ($convertedDiagramFilename = $convertedDiagramFilenameWithoutExtension + ".drawio")
   #set ($docContainingDiagramReference = $services.model.resolveDocument($request.docContainingDiagram))
   #if ($services.security.authorization.hasAccess('edit', $docContainingDiagramReference))
     #set ($pageDoc = $xwiki.getDocument($docContainingDiagramReference))
@@ -93,12 +92,14 @@
   #end
 #elseif("$!request.action" == 'delete')
   #if ($request.convertedDiagramFilename)
-    #set ($docContainingDiagram = $request.docContainingDiagram)
-    #set ($docContainingDiagramReference = $services.model.resolveDocument($docContainingDiagram))
+    #set ($docContainingDiagramReference = $services.model.resolveDocument($request.docContainingDiagram))
     #if ($services.security.authorization.hasAccess('edit', $docContainingDiagramReference))
       #set ($pageDoc = $xwiki.getDocument($docContainingDiagramReference))
-      $pageDoc.removeAttachment($request.convertedDiagramFilename)
-      $pageDoc.save("Revert diagram conversion by deleting $request.convertedDiagramFilename")
+      #set ($attachmentToDelete = $pageDoc.getAttachment($request.convertedDiagramFilename))
+      #if ($objecttool.isNotNull($attachmentToDelete)
+          &amp;&amp; $objecttool.isNotNull($pageDoc.getDocument().removeAttachment($attachmentToDelete.getAttachment())))
+        $pageDoc.save("Revert diagram conversion by deleting $request.convertedDiagramFilename")
+      #end
     #else
       ## Unauthorized
       $response.setStatus(401)
