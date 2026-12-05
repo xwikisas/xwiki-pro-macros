@@ -41,7 +41,7 @@
 = Parameters =
 
 |=Parameter|=Description|=Required|=Default
-|**labels**|A list of tags to use, separated by a comma or a space. This value is ignored if the cql parameter is set.|If cql is not given|(empty)
+|**labels**|A list of tags to use, separated by spaces. This value is ignored if the cql parameter is set.|If cql is not given|(empty)
 |**operator**|Whether all the tags should match (AND), or any (OR). This value is ignored if the cql parameter is set.|No|(((
 OR
 )))
@@ -51,13 +51,19 @@ OR
 |**spaces**|Confluence spaces in which to search. ##@self## for the current space. ##@all## for everywhere. This value is ignored if the cql parameter is set.|No|(empty)
 |**title**|A title to display before the results|No|(empty)
 |**cql**|A query written in the Confluence Query Language (CQL) syntax defining the list of documents to show. [[See the documentation&gt;&gt;https://extensions.xwiki.org/xwiki/bin/view/Extension/CQL/#HSyntax]].|If labels is not given.|(empty)
-|**showSpaces**|Whether to display the Confluence space in which the documents are (true) or not (false).|No|true
+|**showSpace**|Whether to display the Confluence space in which the documents are (true) or not (false).|No|true
 |**showLabels**|Whether to display the tags of the documents (true) or not (false).|No|true
 |**type**|What Confluence type of objects to show. This value is ignored if the cql parameter is set. Only known value: page.|No|(empty)
 |**excerpt**|**This parameter is ignored.** Whether to show excerpts of documents (true) or not (false).|No|false
 |**excerptType**|**This parameter is ignored.** Whether to show "##simple##" excerpts or "##rich content##" excerpt.|No|(unset)
 
 = Example Usage =
+
+The most common use is a list of pages tagged with a label:
+
+{{code}}
+{{confluence_contentbylabel labels="mytag"/}}
+{{/code}}
 
 {{code}}
 {{confluence_contentbylabel cql="label = 'contentbylabelexample' and space = currentSpace()" showSpace="false" sort="title" title="This is the title of a contentbylabel macro" max="5" reverse="true" type="page" labels="contentbylabelexample" spaces="@self"/}}
