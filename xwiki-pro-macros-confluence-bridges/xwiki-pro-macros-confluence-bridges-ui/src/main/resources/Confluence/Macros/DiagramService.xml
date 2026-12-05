@@ -45,12 +45,11 @@
 #if ("$!request.action" == 'create' &amp;&amp; $request.diagramName &amp;&amp; $request.docContainingDiagram)
   #set ($diagramName = $request.diagramName)
   #if ($diagramName.endsWith(".drawio"))
-    ## this branch should be removed if we fix https://github.com/xwikisas/application-diagram/issues/453
     #set ($convertedDiagramFilenameWithoutExtension = $diagramName.substring(0, $diagramName.length - 7))
   #else
     #set ($convertedDiagramFilenameWithoutExtension = $diagramName)
   #end
-  #set ($convertedDiagramFilename = $convertedDiagramFilenameWithoutExtension + ".diagram.xml")
+  #set ($convertedDiagramFilename = $convertedDiagramFilenameWithoutExtension + ".drawio")
   #set ($docContainingDiagramReference = $services.model.resolveDocument($request.docContainingDiagram))
   #if ($services.security.authorization.hasAccess('edit', $docContainingDiagramReference))
     #set ($pageDoc = $xwiki.getDocument($docContainingDiagramReference))
