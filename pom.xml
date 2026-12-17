@@ -34,7 +34,7 @@
   <name>Pro Macros - Parent POM</name>
   <description>Supercharge XWiki’s functionality with Pro macros. Compatible with Atlassian Confluence macros imported during migrations. Can be purchased individually or part of the XWiki Pro package. Try them free.</description>
   <properties>
-    <licensing.version>1.33.1</licensing.version>
+    <licensing.version>1.34.1</licensing.version>
     <pdfviewer.version>2.8.0</pdfviewer.version>
     <mathjax.version>1.1.10</mathjax.version>
     <diagram.version>2.4.0</diagram.version>
