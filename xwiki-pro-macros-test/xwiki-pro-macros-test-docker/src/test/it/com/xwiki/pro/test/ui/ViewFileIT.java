@@ -79,7 +79,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
     },
     // See GenericMacrosIT.
     extraJARs = {
-        "com.xwiki.licensing:application-licensing-licensor-api:1.33.1",
+        "com.xwiki.licensing:application-licensing-licensor-api:1.34.1",
         "com.xwiki.pro:xwiki-pro-macros-test-licensing"
     })
 class ViewFileIT
