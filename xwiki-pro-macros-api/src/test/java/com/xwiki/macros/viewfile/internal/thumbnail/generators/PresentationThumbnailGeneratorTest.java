@@ -22,6 +22,7 @@ package com.xwiki.macros.viewfile.internal.thumbnail.generators;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 
+import javax.inject.Named;
 import javax.inject.Provider;
 
 import org.apache.poi.hslf.usermodel.HSLFSlideShow;
@@ -30,6 +31,8 @@ import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
@@ -44,11 +47,17 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xwiki.macros.viewfile.internal.thumbnail.TemporaryFileManager;
+import com.xwiki.macros.viewfile.thumbnail.generators.ThumbnailGenerator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -67,6 +76,10 @@ public class PresentationThumbnailGeneratorTest
 
     @MockComponent
     private TemporaryFileManager temporaryFileManager;
+
+    @MockComponent
+    @Named(OfficeThumbnailGenerator.HINT)
+    private ThumbnailGenerator officeThumbnailGenerator;
 
     @RegisterExtension
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
@@ -138,6 +151,25 @@ public class PresentationThumbnailGeneratorTest
         when(temporaryFileManager.createThumbnail(eq(attachmentReference), any(ByteArrayInputStream.class))).thenReturn(
             "test pptx result");
         assertEquals("test pptx result", thumbnailGenerator.generateThumbnail(attachmentReference));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "test.ppt", "test.pptx" })
+    void generateThumbnailWithoutOoxmlSchema(String attachmentName) throws Exception
+    {
+        AttachmentReference attachmentReference = new AttachmentReference(attachmentName, documentReference);
+        PresentationThumbnailGenerator generator = spy(this.thumbnailGenerator);
+        doReturn(false).when(generator).isOoxmlSchemaAvailable();
+        when(this.officeThumbnailGenerator.generateThumbnail(attachmentReference)).thenReturn("test office result");
+
+        assertEquals("test office result", generator.generateThumbnail(attachmentReference));
+        verify(this.wiki, never()).getDocument(any(DocumentReference.class), any(XWikiContext.class));
+    }
+
+    @Test
+    void isOoxmlSchemaAvailable()
+    {
+        assertTrue(this.thumbnailGenerator.isOoxmlSchemaAvailable());
     }
 
     @Test

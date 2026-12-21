@@ -65,6 +65,9 @@ public class OfficeThumbnailGeneratorTest
 {
     private static final String FILENAME = "test.docx";
 
+    private static final String DOCX_MEDIA_TYPE =
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
     @InjectMockComponents
     OfficeThumbnailGenerator officeThumbnailGenerator;
 
@@ -123,7 +126,8 @@ public class OfficeThumbnailGeneratorTest
         when(officeThumbnailGeneratorUtils.isOfficeServerConnected()).thenReturn(true);
         InputStream is = new ByteArrayInputStream("test".getBytes());
         when(attachment.getContentInputStream(wikiContext)).thenReturn(is);
-        when(officeThumbnailGeneratorUtils.getImageBytes(is)).thenReturn(createTestPng());
+        when(attachment.getMimeType(wikiContext)).thenReturn(DOCX_MEDIA_TYPE);
+        when(officeThumbnailGeneratorUtils.getImageBytes(is, FILENAME, DOCX_MEDIA_TYPE)).thenReturn(createTestPng());
         assertEquals("content", officeThumbnailGenerator.generateThumbnail(attachmentReference));
     }
 

@@ -68,6 +68,8 @@ public class PresentationThumbnailGenerator implements ThumbnailGenerator
 
     private static final String PPTX_EXTENSION = "pptx";
 
+    private static final String OOXML_SCHEMA_CLASS = "org.openxmlformats.schemas.presentationml.x2006.main.SldDocument";
+
     @Inject
     private Provider<XWikiContext> wikiContextProvider;
 
@@ -75,16 +77,28 @@ public class PresentationThumbnailGenerator implements ThumbnailGenerator
     private TemporaryFileManager temporaryFileManager;
 
     @Inject
+    @Named(OfficeThumbnailGenerator.HINT)
+    private ThumbnailGenerator officeThumbnailGenerator;
+
+    @Inject
     private Logger logger;
+
+    private Boolean ooxmlSchemaAvailable;
 
     @Override
     public String generateThumbnail(AttachmentReference attachmentReference) throws Exception
     {
+        String extension = getExtension(attachmentReference.getName());
+        // Starting with XWiki 18.10, the OOXML schemas needed by POI to render presentations are no longer shipped by
+        // default, so we fall back on the office server conversion. We keep using POI when the schemas are available
+        // since it is more efficient and doesn't require an office server.
+        if ((PPT_EXTENSION.equals(extension) || PPTX_EXTENSION.equals(extension)) && !isOoxmlSchemaAvailable()) {
+            return this.officeThumbnailGenerator.generateThumbnail(attachmentReference);
+        }
 
         XWikiContext wikiContext = wikiContextProvider.get();
         XWikiDocument document =
             wikiContext.getWiki().getDocument(attachmentReference.getDocumentReference(), wikiContext);
-        String extension = getExtension(attachmentReference.getName());
         try (InputStream is = document.getAttachment(attachmentReference.getName())
             .getContentInputStream(wikiContext))
         {
@@ -130,6 +144,22 @@ public class PresentationThumbnailGenerator implements ThumbnailGenerator
         try (InputStream is = new ByteArrayInputStream(baos.toByteArray())) {
             return this.temporaryFileManager.createThumbnail(attachmentReference, is);
         }
+    }
+
+    boolean isOoxmlSchemaAvailable()
+    {
+        if (this.ooxmlSchemaAvailable == null) {
+            try {
+                // Use the POI class loader since that's the one that needs to load the schemas.
+                Class.forName(OOXML_SCHEMA_CLASS, false, XMLSlideShow.class.getClassLoader());
+                this.ooxmlSchemaAvailable = true;
+            } catch (ClassNotFoundException e) {
+                this.logger.debug("The OOXML schemas are not available, presentation thumbnails will be generated "
+                    + "using the office server.");
+                this.ooxmlSchemaAvailable = false;
+            }
+        }
+        return this.ooxmlSchemaAvailable;
     }
 
     private String getExtension(String fileName)

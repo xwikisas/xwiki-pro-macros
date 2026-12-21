@@ -38,6 +38,7 @@ import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.AttachmentReference;
 
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xwiki.macros.viewfile.thumbnail.generators.ThumbnailGenerator;
 
@@ -82,9 +83,9 @@ public class OfficeThumbnailGenerator extends AbstractOfficePdfThumbnailGenerato
         XWikiContext wikiContext = wikiContextProvider.get();
         XWikiDocument document =
             wikiContext.getWiki().getDocument(attachmentReference.getDocumentReference(), wikiContext);
-        try (InputStream is = document.getAttachment(attachmentReference.getName()).getContentInputStream(wikiContext))
-        {
-            return officeUtils.getImageBytes(is);
+        XWikiAttachment attachment = document.getAttachment(attachmentReference.getName());
+        try (InputStream is = attachment.getContentInputStream(wikiContext)) {
+            return officeUtils.getImageBytes(is, attachmentReference.getName(), attachment.getMimeType(wikiContext));
         }
     }
 
