@@ -19,20 +19,21 @@
  */
 package com.xwiki.macros.viewfile.internal.thumbnail.generators;
 
-import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.Map;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
-import org.jodconverter.core.document.DefaultDocumentFormatRegistry;
-import org.jodconverter.core.office.OfficeException;
-import org.jodconverter.core.office.OfficeManager;
-import org.jodconverter.local.LocalConverter;
-import org.jodconverter.local.office.ExternalOfficeManager;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.officeimporter.converter.OfficeConverter;
+import org.xwiki.officeimporter.converter.OfficeConverterException;
+import org.xwiki.officeimporter.converter.OfficeConverterResult;
 import org.xwiki.officeimporter.server.OfficeServer;
-import org.xwiki.officeimporter.server.OfficeServerConfiguration;
 import org.xwiki.stability.Unstable;
 
 /**
@@ -46,16 +47,14 @@ import org.xwiki.stability.Unstable;
 @Unstable
 public class OfficeThumbnailGeneratorUtils
 {
-    /**
-     * The office server configuration.
-     */
-    @Inject
-    private OfficeServerConfiguration officeServerConfig;
+    private static final String INPUT_FILE_NAME = "input";
+
+    private static final String OUTPUT_FILE_NAME = "thumbnail.jpg";
+
+    private static final String OUTPUT_MEDIA_TYPE = "image/jpeg";
 
     @Inject
     private OfficeServer officeServer;
-
-    private OfficeManager officeManager;
 
     /**
      * Check if the office server is connected to the instance.
@@ -69,41 +68,48 @@ public class OfficeThumbnailGeneratorUtils
     }
 
     /**
-     * Convert a given {@link InputStream} to a JPEG file, using LibreOffice.
+     * Convert a given {@link InputStream} to a JPEG file, using the office server.
      *
      * @param is content that needs to be converted
+     * @param fileName the name of the file that needs to be converted, used to determine the input format
+     * @param mediaType the media type of the file that needs to be converted
      * @return the result of the conversion to JPEG
-     * @throws OfficeException if any error occurs during the conversion, or if the server is not connected.
+     * @throws OfficeConverterException if any error occurs during the conversion, if the conversion is not
+     *     supported or if the server is not connected
+     * @throws IOException if the result of the conversion cannot be read
+     * @since 1.33.2
      */
-    public byte[] getImageBytes(InputStream is) throws OfficeException
+    public byte[] getImageBytes(InputStream is, String fileName, String mediaType)
+        throws OfficeConverterException, IOException
     {
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        OfficeManager manager = getOfficeManager();
-        LocalConverter.make(manager).convert(is).to(baos).as(DefaultDocumentFormatRegistry.JPEG).execute();
-        return baos.toByteArray();
-    }
+        if (!isOfficeServerConnected()) {
+            throw new OfficeConverterException("Office server is not connected.");
+        }
+        OfficeConverter converter = this.officeServer.getConverter();
+        if (!converter.isConversionSupported(mediaType, OUTPUT_MEDIA_TYPE)) {
+            throw new OfficeConverterException(
+                String.format("The conversion of [%s] with media type [%s] to JPEG is not supported.", fileName,
+                    mediaType));
+        }
 
-    private void initialize() throws OfficeException
-    {
-        if (isOfficeServerConnected()) {
-            // Set an execution timeout equivalent to 10 seconds.
-            officeManager = ExternalOfficeManager.builder().portNumbers(officeServerConfig.getServerPorts())
-                .taskExecutionTimeout(10000L).build();
-            try {
-                officeManager.start();
-            } catch (OfficeException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            throw new OfficeException("Office server is not connected.");
+        String inputFileName = getSafeInputFileName(fileName);
+        // Closing the conversion result deletes its temporary files.
+        try (OfficeConverterResult result = converter.convertDocument(Map.of(inputFileName, is), inputFileName,
+            OUTPUT_FILE_NAME))
+        {
+            return Files.readAllBytes(result.getOutputFile().toPath());
         }
     }
 
-    private OfficeManager getOfficeManager() throws OfficeException
+    /**
+     * Only keep the file name extension, which is needed to determine the input document format.
+     */
+    private String getSafeInputFileName(String fileName)
     {
-        if (officeManager == null || !officeManager.isRunning()) {
-            initialize();
+        String extension = FilenameUtils.getExtension(fileName);
+        if (StringUtils.isAlphanumeric(extension)) {
+            return INPUT_FILE_NAME + '.' + extension;
         }
-        return officeManager;
+        return INPUT_FILE_NAME;
     }
 }
