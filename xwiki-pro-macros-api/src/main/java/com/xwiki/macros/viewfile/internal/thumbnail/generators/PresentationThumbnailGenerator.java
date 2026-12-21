@@ -68,6 +68,11 @@ public class PresentationThumbnailGenerator implements ThumbnailGenerator
 
     private static final String PPTX_EXTENSION = "pptx";
 
+    /**
+     * The OOXML schema class POI needs to read .pptx files and to draw .ppt files (which can embed OOXML shapes). XWiki
+     * 18.10+ (Tika 4.x) no longer ships these schemas, so we check for this class to decide whether to fall back on the
+     * office server.
+     */
     private static final String OOXML_SCHEMA_CLASS = "org.openxmlformats.schemas.presentationml.x2006.main.SldDocument";
 
     @Inject
@@ -146,7 +151,7 @@ public class PresentationThumbnailGenerator implements ThumbnailGenerator
         }
     }
 
-    boolean isOoxmlSchemaAvailable()
+    private boolean isOoxmlSchemaAvailable()
     {
         if (this.ooxmlSchemaAvailable == null) {
             try {

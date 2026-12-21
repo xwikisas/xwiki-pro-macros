@@ -23,12 +23,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.officeimporter.converter.OfficeConverter;
 import org.xwiki.officeimporter.converter.OfficeConverterException;
@@ -53,8 +53,6 @@ public class OfficeThumbnailGeneratorUtils
 
     private static final String OUTPUT_MEDIA_TYPE = "image/jpeg";
 
-    private static final Pattern SAFE_EXTENSION = Pattern.compile("^[a-zA-Z0-9]{1,20}$");
-
     @Inject
     private OfficeServer officeServer;
 
@@ -76,8 +74,8 @@ public class OfficeThumbnailGeneratorUtils
      * @param fileName the name of the file that needs to be converted, used to determine the input format
      * @param mediaType the media type of the file that needs to be converted
      * @return the result of the conversion to JPEG
-     * @throws OfficeConverterException if any error occurs during the conversion, if the conversion is not supported
-     *     or if the server is not connected
+     * @throws OfficeConverterException if any error occurs during the conversion, if the conversion is not
+     *     supported or if the server is not connected
      * @throws IOException if the result of the conversion cannot be read
      * @since 1.33.2
      */
@@ -109,7 +107,7 @@ public class OfficeThumbnailGeneratorUtils
     private String getSafeInputFileName(String fileName)
     {
         String extension = FilenameUtils.getExtension(fileName);
-        if (extension != null && SAFE_EXTENSION.matcher(extension).matches()) {
+        if (StringUtils.isAlphanumeric(extension)) {
             return INPUT_FILE_NAME + '.' + extension;
         }
         return INPUT_FILE_NAME;
